@@ -297,49 +297,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
         makeSubcategory("Spaghetti", [
             makeGroup("Spaghetti Bolognese", [
-                item("Chicken", "450"),
-                item("Shrimp", "500")
+                item("Spaghetti Bolognese (Chicken)", "450"),
+                item("Spaghetti Bolognese (Shrimp)", "500")
             ], "Served with garlic bread."),
             makeGroup("Spaghetti Carbonara", [
-                item("Chicken", "450")
+                item("Spaghetti Carbonara (Chicken)", "450")
             ], "Served with garlic bread."),
             makeGroup("Spaghetti Alfredo", [
-                item("Veg", "350"),
-                item("Chicken", "450"),
-                item("Shrimp", "500")
+                item("Spaghetti Alfredo (Veg)", "350"),
+                item("Spaghetti Alfredo (Chicken)", "450"),
+                item("Spaghetti Alfredo (Shrimp)", "500")
             ], "Served with garlic bread."),
             makeGroup("Spaghetti Arrabbiata", [
-                item("Veg", "350"),
-                item("Chicken", "450"),
-                item("Shrimp", "500")
+                item("Spaghetti Arrabbiata (Veg)", "350"),
+                item("Spaghetti Arrabbiata (Chicken)", "450"),
+                item("Spaghetti Arrabbiata (Shrimp)", "500")
             ], "Served with garlic bread.")
         ]),
 
         makeSubcategory("Momo", [
             makeGroup("Steam Momo", [
-                item("Veg (10 pcs)", "150"),
-                item("Chicken (10 pcs)", "190"),
-                item("Buff (10 pcs)", "190")
+                item("Steam Momo (Veg · 10 pcs)", "150"),
+                item("Steam Momo (Chicken · 10 pcs)", "190"),
+                item("Steam Momo (Buff · 10 pcs)", "190")
             ]),
             makeGroup("Kothey Momo", [
-                item("Veg (10 pcs)", "180"),
-                item("Chicken (10 pcs)", "220"),
-                item("Buff (10 pcs)", "220")
+                item("Kothey Momo (Veg · 10 pcs)", "180"),
+                item("Kothey Momo (Chicken · 10 pcs)", "220"),
+                item("Kothey Momo (Buff · 10 pcs)", "220")
             ]),
             makeGroup("Fried Momo", [
-                item("Veg (10 pcs)", "180"),
-                item("Chicken (10 pcs)", "220"),
-                item("Buff (10 pcs)", "220")
+                item("Fried Momo (Veg · 10 pcs)", "180"),
+                item("Fried Momo (Chicken · 10 pcs)", "220"),
+                item("Fried Momo (Buff · 10 pcs)", "220")
             ]),
             makeGroup("Jhol Momo", [
-                item("Veg (10 pcs)", "200"),
-                item("Chicken (10 pcs)", "250"),
-                item("Buff (10 pcs)", "250")
+                item("Jhol Momo (Veg · 10 pcs)", "200"),
+                item("Jhol Momo (Chicken · 10 pcs)", "250"),
+                item("Jhol Momo (Buff · 10 pcs)", "250")
             ]),
             makeGroup("Chilli Momo", [
-                item("Veg (10 pcs)", "240"),
-                item("Chicken (10 pcs)", "280"),
-                item("Buff (10 pcs)", "280")
+                item("Chilli Momo (Veg · 10 pcs)", "240"),
+                item("Chilli Momo (Chicken · 10 pcs)", "280"),
+                item("Chilli Momo (Buff · 10 pcs)", "280")
             ])
         ]),
 
@@ -416,38 +416,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     /* =================================================
-       MENU ELEMENTS
+       MENU ELEMENTS AND STATE
     ================================================= */
 
     const menuSearch = document.getElementById("menuSearch");
+    const menuSearchWrap = document.querySelector(".menu-search-wrap");
     const menuMainTabs = document.getElementById("menuMainTabs");
     const menuSubcategoryTabs = document.getElementById("menuSubcategoryTabs");
     const subcategoryWrap = document.querySelector(".mn-subcategory-wrap");
     const menuSearchResults = document.getElementById("menuSearchResults");
+    const backToFoodCategories = document.getElementById("backToFoodCategories");
+    const foodHeading = document.getElementById("food-menu-heading");
+    const foodDescription = document.querySelector("#food-menu .menu-category-heading p");
+    const foodItemsContainer = document.getElementById("foodMenuItems");
 
     const menuCategories = {
         food: {
-            label: "Food",
-            subcategories: FOOD_SUBCATEGORIES,
-            panel: document.getElementById("food-menu"),
-            container: document.getElementById("foodMenuItems")
+            panel: document.getElementById("food-menu")
         },
         drinks: {
-            label: "Drinks",
-            subcategories: [],
-            panel: document.getElementById("drinks-menu"),
-            container: document.getElementById("drinksMenuItems")
+            panel: document.getElementById("drinks-menu")
         },
         hukka: {
-            label: "Hukka",
-            subcategories: [],
-            panel: document.getElementById("hukka-menu"),
-            container: document.getElementById("hukkaMenuItems")
+            panel: document.getElementById("hukka-menu")
         }
     };
 
-    let activeMainCategory = "food";
-    let activeSubcategoryIndex = 0;
+    // Nothing is selected when the page first loads.
+    let activeMainCategory = null;
+    let activeSubcategoryIndex = null;
+    let foodViewBeforeSearch = "directory";
 
 
     /* =================================================
@@ -466,21 +464,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return entities[character];
     });
 
-
     const formatPrice = value => {
         const price = String(value ?? "").trim();
 
-        if (!price || price.toLowerCase() === "ask") {
-            return "Ask";
-        }
-
+        if (!price || price.toLowerCase() === "ask") return "Ask";
         if (/^\d+$/.test(price)) {
             return `Rs. ${Number(price).toLocaleString("en-IN")}`;
         }
-
         return `Rs. ${price}`;
     };
-
 
     const itemMatchesSearch = (menuItem, group, subcategory, searchTerm) => {
         const searchableText = [
@@ -502,12 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const renderMenuCard = (group, searchTerm = "", subcategory) => {
         const filteredItems = group.items.filter(menuItem =>
-            !searchTerm || itemMatchesSearch(
-                menuItem,
-                group,
-                subcategory,
-                searchTerm
-            )
+            !searchTerm || itemMatchesSearch(menuItem, group, subcategory, searchTerm)
         );
 
         if (!filteredItems.length) return "";
@@ -516,26 +503,17 @@ document.addEventListener("DOMContentLoaded", () => {
             <article class="mn-card">
                 <header class="mn-card-heading">
                     <h3>${escapeHTML(group.title)}</h3>
-                    ${group.note
-                        ? `<p class="mn-card-note">${escapeHTML(group.note)}</p>`
-                        : ""
-                    }
+                    ${group.note ? `<p class="mn-card-note">${escapeHTML(group.note)}</p>` : ""}
                 </header>
-
                 <ul class="mn-item-list">
                     ${filteredItems.map(menuItem => `
                         <li class="mn-item">
                             <span class="mn-name">
                                 ${escapeHTML(menuItem.name)}
-                                ${menuItem.tag
-                                    ? `<em class="mn-tag">${escapeHTML(menuItem.tag)}</em>`
-                                    : ""
-                                }
+                                ${menuItem.tag ? `<em class="mn-tag">${escapeHTML(menuItem.tag)}</em>` : ""}
                             </span>
                             <span class="mn-dots" aria-hidden="true"></span>
-                            <strong class="mn-price">
-                                ${escapeHTML(formatPrice(menuItem.price))}
-                            </strong>
+                            <strong class="mn-price">${escapeHTML(formatPrice(menuItem.price))}</strong>
                         </li>
                     `).join("")}
                 </ul>
@@ -545,91 +523,78 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     /* =================================================
-       MAIN CATEGORY TABS
+       MAIN TAB AND PANEL VISIBILITY
     ================================================= */
 
-    const updateMainCategoryTabs = () => {
-        if (!menuMainTabs) return;
-
-        menuMainTabs
-            .querySelectorAll("[data-main-category]")
-            .forEach(button => {
-                const isActive =
-                    button.dataset.mainCategory === activeMainCategory;
-
-                button.classList.toggle("active", isActive);
-                button.setAttribute("aria-selected", String(isActive));
-            });
-    };
-
-
-    /* =================================================
-       SUBCATEGORY TABS
-    ================================================= */
-
-    const renderSubcategoryTabs = () => {
-        if (!menuSubcategoryTabs) return;
-
-        const category = menuCategories[activeMainCategory];
-        const hasSubcategories = Boolean(category?.subcategories.length);
-
-        if (subcategoryWrap) {
-            subcategoryWrap.hidden = !hasSubcategories;
-        }
-
-        if (!hasSubcategories) {
-            menuSubcategoryTabs.innerHTML = "";
-            return;
-        }
-
-        menuSubcategoryTabs.innerHTML =
-            category.subcategories.map((subcategory, index) => `
-                <button
-                    class="mn-subcategory-tab ${index === activeSubcategoryIndex ? "active" : ""}"
-                    type="button"
-                    role="tab"
-                    aria-selected="${index === activeSubcategoryIndex ? "true" : "false"}"
-                    data-subcategory-index="${index}"
-                >
-                    ${escapeHTML(subcategory.title)}
-                </button>
-            `).join("");
-    };
-
-
-    /* =================================================
-       SHOW THE SELECTED MAIN CATEGORY
-    ================================================= */
-
-    const showActivePanel = () => {
-        Object.entries(menuCategories).forEach(([categoryId, category]) => {
-            if (category.panel) {
-                category.panel.hidden = categoryId !== activeMainCategory;
-            }
+    const updateMainTabs = () => {
+        menuMainTabs?.querySelectorAll("[data-main-category]").forEach(button => {
+            const isActive = button.dataset.mainCategory === activeMainCategory;
+            button.classList.toggle("active", isActive);
+            button.setAttribute("aria-selected", String(isActive));
         });
     };
 
+    const hideAllPanels = () => {
+        Object.values(menuCategories).forEach(category => {
+            if (category.panel) category.panel.hidden = true;
+        });
+    };
 
-    /* =================================================
-       RENDER ACTIVE FOOD SUBCATEGORY
-    ================================================= */
-
-    const renderActiveFoodSubcategory = () => {
-        const category = menuCategories.food;
-        if (!category?.container) return;
-
-        const subcategory = category.subcategories[activeSubcategoryIndex];
-        if (!subcategory) return;
-
-        category.container.innerHTML = subcategory.groups
-            .map(group => renderMenuCard(group, "", subcategory))
-            .filter(Boolean)
-            .join("");
+    const showSearchResults = visible => {
+        if (menuSearchResults) menuSearchResults.hidden = !visible;
     };
 
 
     /* =================================================
-       SEARCH ACROSS ALL CURRENT FOOD ITEMS
+       FOOD CATEGORY DIRECTORY
+    ================================================= */
+
+    const renderFoodCategoryDirectory = () => {
+        if (!menuSubcategoryTabs) return;
+
+        menuSubcategoryTabs.innerHTML = FOOD_SUBCATEGORIES.map((subcategory, index) => `
+            <button
+                class="mn-category-choice"
+                type="button"
+                data-subcategory-index="${index}"
+                aria-label="View ${escapeHTML(subcategory.title)} menu"
+            >
+                <span class="mn-category-choice-title">${escapeHTML(subcategory.title)}</span>
+                <span class="mn-category-choice-action" aria-hidden="true">View menu ↗</span>
+            </button>
+        `).join("");
+
+        if (subcategoryWrap) subcategoryWrap.hidden = false;
+        if (foodItemsContainer) foodItemsContainer.innerHTML = "";
+        if (backToFoodCategories) backToFoodCategories.hidden = true;
+    };
+
+
+    /* =================================================
+       SELECTED FOOD CATEGORY VIEW
+    ================================================= */
+
+    const renderSelectedFoodCategory = () => {
+        const subcategory = FOOD_SUBCATEGORIES[activeSubcategoryIndex];
+
+        if (!subcategory || !foodItemsContainer) return;
+
+        if (foodHeading) foodHeading.textContent = subcategory.title;
+        if (foodDescription) foodDescription.textContent = `Explore our ${subcategory.title.toLowerCase()} selection.`;
+
+        foodItemsContainer.innerHTML = subcategory.groups
+            .map(group => renderMenuCard(group, "", subcategory))
+            .filter(Boolean)
+            .join("");
+
+        if (backToFoodCategories) backToFoodCategories.hidden = false;
+        if (subcategoryWrap) subcategoryWrap.hidden = true;
+        if (menuCategories.food.panel) menuCategories.food.panel.hidden = false;
+    };
+
+
+    /* =================================================
+       SEARCH ALL FOOD CATEGORIES
     ================================================= */
 
     const renderSearchResults = searchTerm => {
@@ -637,16 +602,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const results = [];
 
-        menuCategories.food.subcategories.forEach(subcategory => {
+        FOOD_SUBCATEGORIES.forEach(subcategory => {
             subcategory.groups.forEach(group => {
                 const card = renderMenuCard(group, searchTerm, subcategory);
 
                 if (card) {
                     results.push(`
                         <section class="mn-search-result-section">
-                            <p class="mn-search-context">
-                                Food <span>·</span> ${escapeHTML(subcategory.title)}
-                            </p>
+                            <p class="mn-search-context">Food <span>·</span> ${escapeHTML(subcategory.title)}</p>
                             ${card}
                         </section>
                     `);
@@ -654,135 +617,146 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        menuSearchResults.hidden = false;
         menuSearchResults.innerHTML = results.length
             ? results.join("")
             : `<p class="mn-empty" role="status">No food items found. Try another search.</p>`;
+
+        showSearchResults(true);
     };
 
 
     /* =================================================
-       MENU RENDER FUNCTION
+       MAIN MENU RENDERER
     ================================================= */
 
     const renderMenu = () => {
-        updateMainCategoryTabs();
-        showActivePanel();
+        updateMainTabs();
+        hideAllPanels();
+        showSearchResults(false);
 
         const isFood = activeMainCategory === "food";
 
+        if (menuSearchWrap) menuSearchWrap.hidden = !isFood;
         if (menuSearch) {
             menuSearch.disabled = !isFood;
-            menuSearch.placeholder = isFood
-                ? "Search food menu items..."
-                : "Search will be available when this menu is added...";
+            menuSearch.placeholder = "Search food menu items...";
         }
 
-        if (!isFood) {
-            if (menuSearchResults) {
-                menuSearchResults.hidden = true;
-                menuSearchResults.innerHTML = "";
-            }
+        if (subcategoryWrap) subcategoryWrap.hidden = true;
+        if (backToFoodCategories) backToFoodCategories.hidden = true;
 
-            if (subcategoryWrap) {
-                subcategoryWrap.hidden = true;
-            }
-
-            if (menuCategories.food.container) {
-                menuCategories.food.container.innerHTML = "";
-            }
-
+        if (activeMainCategory === "drinks" || activeMainCategory === "hukka") {
+            const panel = menuCategories[activeMainCategory].panel;
+            if (panel) panel.hidden = false;
+            if (menuSearch) menuSearch.value = "";
+            if (foodItemsContainer) foodItemsContainer.innerHTML = "";
             return;
         }
 
-        renderSubcategoryTabs();
+        if (!isFood) {
+            if (menuSearch) {
+                menuSearch.value = "";
+                menuSearch.disabled = true;
+            }
+            if (menuSearchWrap) menuSearchWrap.hidden = true;
+            return;
+        }
 
         const searchTerm = (menuSearch?.value || "").trim().toLowerCase();
 
         if (searchTerm) {
-            if (menuCategories.food.panel) {
-                menuCategories.food.panel.hidden = true;
-            }
-
-            if (subcategoryWrap) {
-                subcategoryWrap.hidden = true;
-            }
-
             renderSearchResults(searchTerm);
             return;
         }
 
-        if (menuSearchResults) {
-            menuSearchResults.hidden = true;
-            menuSearchResults.innerHTML = "";
+        if (activeSubcategoryIndex === null) {
+            renderFoodCategoryDirectory();
+            return;
         }
 
-        renderActiveFoodSubcategory();
+        renderSelectedFoodCategory();
     };
 
 
     /* =================================================
-       MAIN CATEGORY CLICK
+       MAIN CATEGORY BUTTONS
     ================================================= */
 
-    if (menuMainTabs) {
-        menuMainTabs.addEventListener("click", event => {
-            const button = event.target.closest("[data-main-category]");
-            if (!button) return;
+    menuMainTabs?.addEventListener("click", event => {
+        const button = event.target.closest("[data-main-category]");
+        if (!button) return;
 
-            const categoryId = button.dataset.mainCategory;
-            if (!menuCategories[categoryId]) return;
+        const categoryId = button.dataset.mainCategory;
+        if (!menuCategories[categoryId]) return;
 
-            activeMainCategory = categoryId;
-            activeSubcategoryIndex = 0;
+        activeMainCategory = categoryId;
+        activeSubcategoryIndex = null;
+        foodViewBeforeSearch = "directory";
 
-            if (menuSearch) {
-                menuSearch.value = "";
-            }
+        if (menuSearch) menuSearch.value = "";
+        if (foodHeading) foodHeading.textContent = "Food";
+        if (foodDescription) foodDescription.textContent = "Good food, made for sharing.";
 
-            renderMenu();
-        });
-    }
+        renderMenu();
+    });
 
 
     /* =================================================
-       SUBCATEGORY CLICK
+       FOOD CATEGORY BUTTONS
     ================================================= */
 
-    if (menuSubcategoryTabs) {
-        menuSubcategoryTabs.addEventListener("click", event => {
-            const button = event.target.closest("[data-subcategory-index]");
-            if (!button) return;
+    menuSubcategoryTabs?.addEventListener("click", event => {
+        const button = event.target.closest("[data-subcategory-index]");
+        if (!button) return;
 
-            const index = Number(button.dataset.subcategoryIndex);
-            const category = menuCategories.food;
+        const index = Number(button.dataset.subcategoryIndex);
+        if (!Number.isInteger(index) || !FOOD_SUBCATEGORIES[index]) return;
 
-            if (
-                !Number.isInteger(index) ||
-                !category.subcategories[index]
-            ) {
-                return;
-            }
+        activeMainCategory = "food";
+        activeSubcategoryIndex = index;
+        foodViewBeforeSearch = "category";
 
-            activeMainCategory = "food";
-            activeSubcategoryIndex = index;
-
-            if (menuSearch) {
-                menuSearch.value = "";
-            }
-
-            renderMenu();
-        });
-    }
+        if (menuSearch) menuSearch.value = "";
+        renderMenu();
+    });
 
 
     /* =================================================
-       SEARCH INPUT
+       BACK TO FOOD CATEGORIES
     ================================================= */
 
-    menuSearch?.addEventListener("input", renderMenu);
+    backToFoodCategories?.addEventListener("click", () => {
+        activeMainCategory = "food";
+        activeSubcategoryIndex = null;
+        foodViewBeforeSearch = "directory";
 
-    // Initial state: Food > Breakfast.
+        if (menuSearch) menuSearch.value = "";
+        if (foodHeading) foodHeading.textContent = "Food";
+        if (foodDescription) foodDescription.textContent = "Good food, made for sharing.";
+
+        renderMenu();
+    });
+
+
+    /* =================================================
+       FOOD SEARCH
+    ================================================= */
+
+    menuSearch?.addEventListener("input", () => {
+        if (activeMainCategory !== "food") return;
+
+        if (menuSearch.value.trim()) {
+            foodViewBeforeSearch = activeSubcategoryIndex === null ? "directory" : "category";
+        }
+
+        if (!menuSearch.value.trim() && activeSubcategoryIndex !== null) {
+            foodViewBeforeSearch = "category";
+        }
+
+        renderMenu();
+    });
+
+    // Initial state: show only Food / Drinks / Hukka.
     renderMenu();
 
 

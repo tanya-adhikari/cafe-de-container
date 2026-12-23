@@ -495,7 +495,7 @@
 
     <!-- MENU SEARCH -->
 
-    <div class="menu-search-wrap">
+    <div class="menu-search-wrap" hidden>
 
         <input
             type="search"
@@ -503,6 +503,7 @@
             placeholder="Search food menu items..."
             autocomplete="off"
             aria-label="Search food menu items"
+            disabled
         >
 
     </div>
@@ -513,10 +514,10 @@
     <div class="mn-main-tabs" id="menuMainTabs" role="tablist" aria-label="Main menu categories">
 
         <button
-            class="mn-main-tab active"
+            class="mn-main-tab"
             type="button"
             role="tab"
-            aria-selected="true"
+            aria-selected="false"
             data-main-category="food"
             aria-controls="food-menu"
         >Food</button>
@@ -544,7 +545,7 @@
 
     <!-- SUBCATEGORIES CHANGE WITH THE SELECTED MAIN CATEGORY -->
 
-    <div class="mn-subcategory-wrap">
+    <div class="mn-subcategory-wrap" hidden>
         <span class="mn-subcategory-label">BROWSE BY</span>
         <div
             class="mn-subcategory-tabs"
@@ -563,7 +564,15 @@
             class="menu-category-section mn-category-panel"
             id="food-menu"
             aria-labelledby="food-menu-heading"
+            hidden
         >
+
+            <button
+                class="mn-back-button"
+                id="backToFoodCategories"
+                type="button"
+                hidden
+            >← Back to Food Categories</button>
 
             <div class="menu-category-heading">
 
